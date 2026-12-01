@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\GridStatus;
-use App\Models\Project;
-use App\Services\ProjectService;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Models\Project;
+use App\Models\GridStatus;
+use Illuminate\Http\Request;
+use App\Services\ProjectService;
+use Illuminate\Http\RedirectResponse;
+use App\Http\Requests\UpdateGridStatusRequest;
 
 class GridStatusController extends Controller
 {
@@ -30,9 +31,9 @@ class GridStatusController extends Controller
 
                 $query->where('project_name', 'like', $like)
                     ->orWhere('installation_address', 'like', $like)
-                    ->orWhereHas('propertyOwner', fn ($query) => $query->where('property_owner', 'like', $like))
-                    ->orWhereHas('installer', fn ($query) => $query->where('lead_installer', 'like', $like))
-                    ->orWhereHas('gridStatus', fn ($query) => $query->where('grid_status', 'like', $like));
+                    ->orWhereHas('propertyOwner', fn($query) => $query->where('property_owner', 'like', $like))
+                    ->orWhereHas('installer', fn($query) => $query->where('lead_installer', 'like', $like))
+                    ->orWhereHas('gridStatus', fn($query) => $query->where('grid_status', 'like', $like));
             });
         }
 
@@ -88,18 +89,20 @@ class GridStatusController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Project $project, ProjectService $projectService): RedirectResponse
-    {
-        //transfer this to a form request class
-        $validated = $request->validate([
-            'grid_status' => ['required', 'string', 'max:255'],
-        ]);
+    public function update(
+        UpdateGridStatusRequest $request,
+        Project $project,
+        ProjectService $projectService
+    ): RedirectResponse {
+        $projectService->updateGridStatus(
+            $project,
+            $request->validated('grid_status')
+        );
 
-        $projectService->updateGridStatus($project, $validated['grid_status']);
-
-        return redirect()->route('grid-status.index')->with('success', 'Grid status updated successfully.');
+        return redirect()
+            ->route('grid-status.index')
+            ->with('success', 'Grid status updated successfully.');
     }
-
     /**
      * Remove the specified resource from storage.
      */
